@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cloudflare ドメイン設定 / Cloudflare domain setup</title>
+<style>body{font-family:sans-serif;max-width:32rem;margin:1rem auto;padding:0 1rem}label{display:block;margin:.8rem 0}input[type=text],input[type=password]{width:100%;box-sizing:border-box;padding:.5rem}button{padding:.6rem 1rem}</style>
+<h1>Cloudflare ドメイン設定 / Domain setup</h1>
+<p>Cloudflare で管理している自分のドメインが必要です(無料ドメインは付きません)。<br>You need your own domain on Cloudflare (no free domains).</p>
+<form id="f">
+<label>ドメイン / Zone<input type="text" name="zone" placeholder="example.com" required></label>
+<label>使う名前 / Name<input type="text" name="name" placeholder="home.example.com" required></label>
+<label>API トークン(DNS 編集のみ) / API token (DNS edit only)<input type="password" name="token" autocomplete="off" required></label>
+<label><input type="checkbox" name="auto"> この画面を開いている間、10分ごとに更新 / Update every 10 minutes while this page is open</label>
+<button>更新 / Update</button>
+</form>
+<pre id="out" style="white-space:pre-wrap"></pre>
+<script>
+const f = document.getElementById("f"), out = document.getElementById("out");
+let timer;
+async function send() {
+  const body = JSON.stringify({ zone: f.zone.value, name: f.name.value, token: f.token.value });
+  try {
+    const r = await fetch("/open_easy_web.local.Dns/UpdateCloudflare", { method: "POST", headers: { "content-type": "application/json" }, body });
+    const v = await r.json();
+    out.textContent = new Date().toLocaleTimeString() + " " + (v.ok ? v.action + ": " + v.name + " → " + v.ip : v.message);
+  } catch (e) { out.textContent = String(e); }
+}
+f.addEventListener("submit", e => {
+  e.preventDefault();
+  clearInterval(timer);
+  send();
+  if (f.auto.checked) timer = setInterval(send, 600000);
+});
+</script>
+</html>
