@@ -20,7 +20,7 @@ Cloudflare で管理している**自分のドメイン**の A / AAAA レコー�
 
 呼び出し口は `POST /open_easy_web.local.Dns/UpdateCloudflare`(`application/json`、`zone`・`name`・`token`・任意の `ip`)。トークンは保存もログ出力もしません。既存レコードは IP だけを変え、同じ名前のレコードが複数あるときは変更しません。ルーターのポート開放と HTTPS 化はしません。
 
-**未対応**: Cloudflare Tunnel、サーバー側での自動更新(画面を閉じると止まる)、open-web-server 側の「簡単ドメイン設定」画面(DuckDNS のみ)。実際の Cloudflare アカウントでの確認は未実施(偽サーバーでの試験のみ)。
+**追加対応(2026-12-29)**: (1) 画面を閉じても5分ごとに自動更新(チェックを入れた場合。再起動後も続けるには環境変数 `OPEN_EASY_WEB_CF_ZONE`・`_CF_NAME`・`_CF_TOKEN`)。(2) Cloudflare Tunnel の開始・停止(`cloudflared` は各自で導入。`OPEN_EASY_WEB_TUNNEL_TOKEN` で起動時に開始)。(3) 「簡単ドメイン設定」画面で Cloudflare の名前とトークンも登録可能(更新対応版の open-web-server が必要)。管理画面はこの PC から直接開いたときだけ使えます。実際の Cloudflare アカウントでは未確認。
 
 ## Cloudflare dynamic DNS (added 2026-12-29)
 
@@ -32,4 +32,4 @@ Updates the A / AAAA record of **your own domain** on Cloudflare to your current
 
 Endpoint: `POST /open_easy_web.local.Dns/UpdateCloudflare` (`application/json`: `zone`, `name`, `token`, optional `ip`). The token is never stored or logged. Only the IP of an existing record is changed; nothing changes if several records share the name. It opens no router ports and adds no HTTPS.
 
-**Not yet**: Cloudflare Tunnel, server-side auto-renewal (stops when the page is closed), the open-web-server "easy free domain" screen (DuckDNS only). Not verified against a real Cloudflare account (tested with a fake server only).
+**Added (2026-12-29)**: (1) auto-update every 5 minutes after the page is closed (when checked; to survive restarts set `OPEN_EASY_WEB_CF_ZONE`, `_CF_NAME`, `_CF_TOKEN`). (2) Start/stop Cloudflare Tunnel (install `cloudflared` yourself; `OPEN_EASY_WEB_TUNNEL_TOKEN` starts it at launch). (3) The "easy domain setup" screen also accepts a Cloudflare name and token (needs the updated open-web-server). Admin pages work only when opened directly on this PC. Not verified with a real Cloudflare account.

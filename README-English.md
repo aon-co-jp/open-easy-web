@@ -316,4 +316,4 @@ Updates the A / AAAA record of **your own domain** on Cloudflare to your current
 
 Endpoint: `POST /open_easy_web.local.Dns/UpdateCloudflare` (`application/json`: `zone`, `name`, `token`, optional `ip`). The token is never stored or logged. Only the IP of an existing record is changed; nothing changes if several records share the name. It opens no router ports and adds no HTTPS.
 
-**Not yet**: Cloudflare Tunnel, server-side auto-renewal (stops when the page is closed), the open-web-server "easy free domain" screen (DuckDNS only). Not verified against a real Cloudflare account (tested with a fake server only).
+**Added (2026-12-29)**: (1) auto-update every 5 minutes after the page is closed (when checked; to survive restarts set `OPEN_EASY_WEB_CF_ZONE`, `_CF_NAME`, `_CF_TOKEN`). (2) Start/stop Cloudflare Tunnel (install `cloudflared` yourself; `OPEN_EASY_WEB_TUNNEL_TOKEN` starts it at launch). (3) The "easy domain setup" screen also accepts a Cloudflare name and token (needs the updated open-web-server). Admin pages work only when opened directly on this PC. Not verified with a real Cloudflare account.
