@@ -287,3 +287,15 @@ open-easy-web/
 ## License
 
 Apache-2.0
+
+## Cloudflare の動的DNS(2026-12-29 追加)
+
+Cloudflare で管理している**自分のドメイン**の A / AAAA レコードを、現在のIPへ更新できます(ローカルモード)。無料ドメインは付きません。無料で始める場合は DuckDNS を使ってください。
+
+1. Cloudflare で API トークンを作る(権限は対象ドメインの DNS 編集だけ。Global API Key は使わない)。
+2. `OPEN_EASY_WEB_LOCAL_MODE=1` で起動し、`http://127.0.0.1:8090/_ddns/cloudflare` を開く。
+3. ドメイン・名前・トークンを入れて「更新」。チェックを入れると、画面を開いている間だけ10分ごとに更新。
+
+呼び出し口は `POST /open_easy_web.local.Dns/UpdateCloudflare`(`application/json`、`zone`・`name`・`token`・任意の `ip`)。トークンは保存もログ出力もしません。既存レコードは IP だけを変え、同じ名前のレコードが複数あるときは変更しません。ルーターのポート開放と HTTPS 化はしません。
+
+**未対応**: Cloudflare Tunnel、サーバー側での自動更新(画面を閉じると止まる)、open-web-server 側の「簡単ドメイン設定」画面(DuckDNS のみ)。実際の Cloudflare アカウントでの確認は未実施(偽サーバーでの試験のみ)。

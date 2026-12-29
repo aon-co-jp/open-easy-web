@@ -258,7 +258,43 @@ async fn route(backend_addr: String, req: Request<Incoming>) -> Result<Response<
     if req.method() == hyper::Method::POST && req.uri().path() == "/v1/duckdns/update" {
         return Ok(duckdns_update(req).await);
     }
+    if req.uri().path() == "/open_easy_web.local.Dns/UpdateCloudflare" {
+        return Ok(cloudflare_update(req).await);
+    }
+    if req.method() == hyper::Method::GET && req.uri().path() == "/_ddns/cloudflare" {
+        return Ok(Response::builder()
+            .header("content-type", "text/html; charset=utf-8")
+            .header("x-frame-options", "DENY")
+            .body(Full::new(Bytes::from_static(include_bytes!("cloudflare_page.html"))))
+            .unwrap());
+    }
     Ok(forward_to_backend(&backend_addr, req).await)
+}
+
+/// Connect の単純呼び出し。`application/json` 以外は拒否する
+/// (他サイトのページが勝手に呼び、利用者のIPを書き込ませるのを防ぐ)。
+async fn cloudflare_update(req: Request<Incoming>) -> Response<BoxBody> {
+    let fail = |status, code: &str, message: String| json_response(status, &serde_json::json!({"code": code, "message": message}));
+    let is_json = req
+        .headers()
+        .get("content-type")
+        .and_then(|v| v.to_str().ok())
+        .is_some_and(|v| v.split(';').next().unwrap_or("").trim().eq_ignore_ascii_case("application/json"));
+    if req.method() != hyper::Method::POST || !is_json {
+        return fail(StatusCode::UNSUPPORTED_MEDIA_TYPE, "invalid_argument", "use POST with application/json".into());
+    }
+    let body: crate::cloudflare::UpdateRequest = match read_json_body(req).await {
+        Ok(v) => v,
+        Err(resp) => return resp,
+    };
+    let client = match reqwest::Client::builder().timeout(std::time::Duration::from_secs(10)).build() {
+        Ok(c) => c,
+        Err(e) => return fail(StatusCode::INTERNAL_SERVER_ERROR, "internal", e.to_string()),
+    };
+    match crate::cloudflare::update("https://api.cloudflare.com/client/v4", &client, &body).await {
+        Ok(v) => json_response(StatusCode::OK, &v),
+        Err(message) => fail(StatusCode::BAD_REQUEST, "failed_precondition", message),
+    }
 }
 
 /// ローカルモードのメインループ。`bind_addr`で待ち受け、DuckDNS更新
