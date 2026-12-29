@@ -16,8 +16,8 @@ use wasm_bindgen_futures::JsFuture;
 use web_sys::{Headers, Request, RequestInit, RequestMode, Response};
 
 /// `open-web-server`の管理API(Connect の単純呼び出し)。2026-11-04に REST から移行:
-/// `POST /open_web_server.admin.v1.Admin/<Method>`、`content-type: application/json`、本文は JSON オブジェクト。
-const ADMIN_SERVICE: &str = "/open_web_server.admin.v1.Admin/";
+/// `POST /open_web_server.admin.Admin/<Method>`、`content-type: application/json`、本文は JSON オブジェクト。
+const ADMIN_SERVICE: &str = "/open_web_server.admin.Admin/";
 
 /// `open-web-server`管理APIへ、Connect の単純呼び出し(POST + JSON)でリクエストする。
 async fn call_admin_api<T: Serialize>(

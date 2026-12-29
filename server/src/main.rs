@@ -17,6 +17,7 @@ mod db_encryption;
 mod disk_breakdown;
 mod dist_sync;
 mod cloudflare;
+mod tunnel;
 mod local_proxy;
 mod lolipop_cron;
 mod connect;

@@ -10,26 +10,36 @@
 <label>ドメイン / Zone<input type="text" name="zone" placeholder="example.com" required></label>
 <label>使う名前 / Name<input type="text" name="name" placeholder="home.example.com" required></label>
 <label>API トークン(DNS 編集のみ) / API token (DNS edit only)<input type="password" name="token" autocomplete="off" required></label>
-<label><input type="checkbox" name="auto"> この画面を開いている間、10分ごとに更新 / Update every 10 minutes while this page is open</label>
+<label><input type="checkbox" name="auto"> 画面を閉じても5分ごとに自動更新(このソフトの動作中) / Keep updating every 5 minutes after closing this page</label>
 <button>更新 / Update</button>
 </form>
 <pre id="out" style="white-space:pre-wrap"></pre>
+<h2>Cloudflare Tunnel</h2>
+<p>ルーターのポートを開けずに公開します。先に <code>cloudflared</code> を入れ、Cloudflare の画面でトンネルを作り、公開ホスト名の転送先を <code>http://127.0.0.1:8090</code> にしてください。<br>Publishes without opening router ports. Install <code>cloudflared</code>, create a tunnel in Cloudflare and point its public hostname to <code>http://127.0.0.1:8090</code>.</p>
+<form id="t">
+<label>トンネルのトークン / Tunnel token<input type="password" name="token" autocomplete="off"></label>
+<label><input type="checkbox" name="publish"> 背後のアプリがインターネットに公開されることを理解しました(ログインを必ず有効に) / I understand the app becomes public (enable its login)</label>
+<button value="start">開始 / Start</button> <button value="stop">停止 / Stop</button>
+</form>
+<pre id="tout" style="white-space:pre-wrap"></pre>
 <script>
-const f = document.getElementById("f"), out = document.getElementById("out");
-let timer;
-async function send() {
-  const body = JSON.stringify({ zone: f.zone.value, name: f.name.value, token: f.token.value });
+const f = document.getElementById("f"), t = document.getElementById("t");
+async function call(method, body, out) {
   try {
-    const r = await fetch("/open_easy_web.local.Dns/UpdateCloudflare", { method: "POST", headers: { "content-type": "application/json" }, body });
+    const r = await fetch("/open_easy_web.local.Dns/" + method, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
     const v = await r.json();
-    out.textContent = new Date().toLocaleTimeString() + " " + (v.ok ? v.action + ": " + v.name + " → " + v.ip : v.message);
-  } catch (e) { out.textContent = String(e); }
+    document.getElementById(out).textContent = new Date().toLocaleTimeString() + " " + (!v.ok ? v.message
+      : method === "Tunnel" ? (v.running ? "動作中 / running" : "停止中 / stopped")
+      : v.action + ": " + v.name + " → " + v.ip);
+  } catch (e) { document.getElementById(out).textContent = String(e); }
 }
 f.addEventListener("submit", e => {
   e.preventDefault();
-  clearInterval(timer);
-  send();
-  if (f.auto.checked) timer = setInterval(send, 600000);
+  call("UpdateCloudflare", { zone: f.zone.value, name: f.name.value, token: f.token.value, auto: f.auto.checked }, "out");
+});
+t.addEventListener("submit", e => {
+  e.preventDefault();
+  call("Tunnel", { action: e.submitter.value, token: t.token.value, publish: t.publish.checked }, "tout");
 });
 </script>
 </html>

@@ -802,7 +802,7 @@ Windows: .\uninstall.ps1 (as Administrator / 管理者権限で)</pre>
 </section>
 
 <section id="freedomain-section" class="hidden">
-  <h2>Easy Free-Domain Setup, DuckDNS (簡単ドメイン設定)</h2>
+  <h2>Easy Domain Setup, DuckDNS / Cloudflare (簡単ドメイン設定)</h2>
   <div id="ddns-demo-usage-guide" class="hidden">
     <h3>How to use (使い方)</h3>
     <ol>
@@ -827,6 +827,12 @@ Windows: .\uninstall.ps1 (as Administrator / 管理者権限で)</pre>
     <a href="https://www.duckdns.org/" target="_blank" rel="noopener noreferrer">duckdns.org</a>
     (via GitHub/Google/Reddit OAuth login) and obtain your token — account creation itself
     cannot be automated by this software (we do not acquire third-party credentials on your behalf).
+  </p>
+  <p class="muted">
+    <b>Cloudflare で管理している自分のドメイン</b>も使えます。下の名前欄に完全な名前(例: home.example.com)、
+    トークン欄に DNS 編集だけを許可した API トークンを入れてください(無料ドメインは付きません)。 /
+    You can also use <b>your own domain on Cloudflare</b>: enter the full name (e.g. home.example.com) and an
+    API token limited to DNS edit (no free domains).
   </p>
   <div class="form-grid">
     <div>
@@ -853,12 +859,12 @@ Windows: .\uninstall.ps1 (as Administrator / 管理者権限で)</pre>
   <h3>Add a domain (ドメインを追加)</h3>
   <div class="form-grid">
     <div>
-      <label for="freedomain-duckdns-domain">② 希望サブドメイン名 / Desired subdomain name</label>
-      <input id="freedomain-duckdns-domain" type="text" placeholder="例: myhost (→ myhost.duckdns.org)" />
+      <label for="freedomain-duckdns-domain">② サブドメイン名、または Cloudflare の完全な名前 / Subdomain, or full Cloudflare name</label>
+      <input id="freedomain-duckdns-domain" type="text" placeholder="例: myhost または home.example.com" />
     </div>
     <div>
-      <label for="freedomain-duckdns-token">DuckDNSトークン / DuckDNS token</label>
-      <input id="freedomain-duckdns-token" type="password" placeholder="duckdns.orgのアカウントページから取得" />
+      <label for="freedomain-duckdns-token">DuckDNS または Cloudflare のトークン / DuckDNS or Cloudflare token</label>
+      <input id="freedomain-duckdns-token" type="password" placeholder="DuckDNS: アカウントページ / Cloudflare: API トークン" />
     </div>
   </div>
   <div class="buttons">
@@ -910,7 +916,7 @@ Windows: .\uninstall.ps1 (as Administrator / 管理者権限で)</pre>
     またがるリポジトリの一方向/双方向ミラー同期を行うRust+Poem製Webアプリ。
     既定では<code>https://easy-web.tokyo/rs-sync/</code>(VPS上でopen-web-server
     自身の「分身の術」テナントルーティング〈`domains.toml`、
-    <code>POST /open_web_server.admin.v1.Admin/AddTenant</code>で登録〉経由で`127.0.0.1:8096`へ
+    <code>POST /open_web_server.admin.Admin/AddTenant</code>で登録〉経由で`127.0.0.1:8096`へ
     転送)で稼働中のインスタンスを指す(2026-07-28、runo.tokyo上のデモ
     インスタンスは廃止しeasy-web.tokyoへ移設した)。別の場所で動かしている
     場合は上記URLを書き換えてください。デモ環境は
@@ -922,7 +928,7 @@ Windows: .\uninstall.ps1 (as Administrator / 管理者権限で)</pre>
     default this points at the instance running at
     <code>https://easy-web.tokyo/rs-sync/</code> (routed via open-web-server's
     own "ninja clone" tenant routing, registered in <code>domains.toml</code>
-    via <code>POST /open_web_server.admin.v1.Admin/AddTenant</code>, forwarding to
+    via <code>POST /open_web_server.admin.Admin/AddTenant</code>, forwarding to
     <code>127.0.0.1:8096</code> on the VPS; the old runo.tokyo demo instance
     was decommissioned 2026-07-28 and moved here). Adjust the URL above if
     you run RS-Sync elsewhere. A demo link is available at
