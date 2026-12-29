@@ -841,3 +841,8 @@ Updates the A / AAAA record of **your own domain** on Cloudflare to your current
 Endpoint: `POST /open_easy_web.local.Dns/UpdateCloudflare` (`application/json`: `zone`, `name`, `token`, optional `ip`). The token is never stored or logged. Only the IP of an existing record is changed; nothing changes if several records share the name. It opens no router ports and adds no HTTPS.
 
 **Added (2026-12-29)**: (1) auto-update every 5 minutes after the page is closed (when checked; to survive restarts set `OPEN_EASY_WEB_CF_ZONE`, `_CF_NAME`, `_CF_TOKEN`). (2) Start/stop Cloudflare Tunnel (install `cloudflared` yourself; `OPEN_EASY_WEB_TUNNEL_TOKEN` starts it at launch). (3) The "easy domain setup" screen also accepts a Cloudflare name and token (needs the updated open-web-server). Admin pages work only when opened directly on this PC. Not verified with a real Cloudflare account.
+
+## VPS 配備 / VPS deployment (2026-12-29 JST)
+
+**日本語**: Cloudflare 対応版を配備(手元でビルド、VPS ではビルドしない)。機能指定は open-web-server が `ddns,sftp,fastcgi-client,admin-2fa,domain-watchdog`。戻すときは VPS の `/root/bak-20261229-cf/` の実行ファイル(と `pkg/`)を元の場所へ戻して再起動。VPS 上の git のソースは古いまま。再起動後も Cloudflare/DuckDNS の登録を残すには `OPEN_WEB_SERVER_FREE_DOMAINS_PATH` の設定が必要(未設定)。
+**English**: Cloudflare build deployed (built off the VPS). open-web-server features: `ddns,sftp,fastcgi-client,admin-2fa,domain-watchdog`. Roll back by restoring the binaries (and `pkg/`) from `/root/bak-20261229-cf/` and restarting. The git checkouts on the VPS are still old. Set `OPEN_WEB_SERVER_FREE_DOMAINS_PATH` to keep registrations across restarts (not set).
