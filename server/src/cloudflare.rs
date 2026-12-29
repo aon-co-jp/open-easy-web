@@ -9,6 +9,8 @@ use std::net::IpAddr;
 
 use serde_json::{json, Value};
 
+pub const API: &str = "https://api.cloudflare.com/client/v4";
+
 #[derive(serde::Deserialize)]
 pub struct UpdateRequest {
     /// Cloudflare で管理しているドメイン(例: example.com)。
@@ -19,6 +21,9 @@ pub struct UpdateRequest {
     /// 省略時は現在の IPv4 を調べる。IPv6 を渡すと AAAA を更新する。
     #[serde(default)]
     pub ip: Option<String>,
+    /// true: この後もサーバー側で5分ごとに更新する。false: 止める。省略: 変えない。
+    #[serde(default)]
+    pub auto: Option<bool>,
 }
 
 fn valid_host(s: &str) -> bool {
@@ -187,7 +192,7 @@ mod tests {
         });
 
         let client = reqwest::Client::new();
-        let mut req = UpdateRequest { zone: "example.com".into(), name: "home.example.com".into(), token: "t".into(), ip: Some("203.0.113.5".into()) };
+        let mut req = UpdateRequest { zone: "example.com".into(), name: "home.example.com".into(), token: "t".into(), ip: Some("203.0.113.5".into()), auto: None };
         assert_eq!(update(&api, &client, &req).await.unwrap()["action"], "created");
         assert_eq!(update(&api, &client, &req).await.unwrap()["action"], "unchanged");
         req.ip = Some("203.0.113.6".into());

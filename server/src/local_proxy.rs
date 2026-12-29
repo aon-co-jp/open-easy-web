@@ -258,8 +258,17 @@ async fn route(backend_addr: String, req: Request<Incoming>) -> Result<Response<
     if req.method() == hyper::Method::POST && req.uri().path() == "/v1/duckdns/update" {
         return Ok(duckdns_update(req).await);
     }
-    if req.uri().path() == "/open_easy_web.local.Dns/UpdateCloudflare" {
+    let path = req.uri().path();
+    let is_admin = path.starts_with("/open_easy_web.local.") || path.starts_with("/_ddns/");
+    // 管理用の入口は、この PC から直接開いたときだけ(Tunnel や外部の名前からは使えない)。
+    if is_admin && !is_loopback_request(&req) {
+        return Ok(json_response(StatusCode::NOT_FOUND, &serde_json::json!({"code": "not_found", "message": "not found"})));
+    }
+    if path == "/open_easy_web.local.Dns/UpdateCloudflare" {
         return Ok(cloudflare_update(req).await);
+    }
+    if path == "/open_easy_web.local.Dns/Tunnel" {
+        return Ok(tunnel_control(req).await);
     }
     if req.method() == hyper::Method::GET && req.uri().path() == "/_ddns/cloudflare" {
         return Ok(Response::builder()
@@ -271,16 +280,72 @@ async fn route(backend_addr: String, req: Request<Incoming>) -> Result<Response<
     Ok(forward_to_backend(&backend_addr, req).await)
 }
 
+/// `Host` がこの PC を指し、中継の印が無いときだけ true。
+fn is_loopback_request<B>(req: &Request<B>) -> bool {
+    if req.headers().contains_key("cf-connecting-ip") || req.headers().contains_key("x-forwarded-for") {
+        return false;
+    }
+    let host = req.headers().get("host").and_then(|v| v.to_str().ok()).unwrap_or("");
+    let name = match host.strip_prefix('[') {
+        Some(rest) => rest.split(']').next().unwrap_or(""),
+        None => host.split(':').next().unwrap_or(""),
+    };
+    matches!(name, "127.0.0.1" | "localhost" | "::1")
+}
+
+fn is_json_post<B>(req: &Request<B>) -> bool {
+    req.method() == hyper::Method::POST
+        && req
+            .headers()
+            .get("content-type")
+            .and_then(|v| v.to_str().ok())
+            .is_some_and(|v| v.split(';').next().unwrap_or("").trim().eq_ignore_ascii_case("application/json"))
+}
+
+#[derive(serde::Deserialize)]
+struct TunnelRequest {
+    /// "start" / "stop" / "status"
+    action: String,
+    #[serde(default)]
+    token: String,
+    /// 開始には、背後のアプリが公開されることの確認が必要。
+    #[serde(default)]
+    publish: bool,
+}
+
+async fn tunnel_control(req: Request<Incoming>) -> Response<BoxBody> {
+    let fail = |status, code: &str, message: String| json_response(status, &serde_json::json!({"code": code, "message": message}));
+    if !is_json_post(&req) {
+        return fail(StatusCode::UNSUPPORTED_MEDIA_TYPE, "invalid_argument", "use POST with application/json".into());
+    }
+    let body: TunnelRequest = match read_json_body(req).await {
+        Ok(v) => v,
+        Err(resp) => return resp,
+    };
+    match body.action.as_str() {
+        "start" if !body.publish => {
+            return fail(StatusCode::BAD_REQUEST, "failed_precondition", "confirm publishing first / 公開の確認にチェックしてください".into())
+        }
+        "start" => {
+            if let Err(message) = crate::tunnel::start_tunnel(&body.token) {
+                return fail(StatusCode::BAD_REQUEST, "failed_precondition", message);
+            }
+        }
+        "stop" => crate::tunnel::stop_tunnel(),
+        "status" => {}
+        _ => return fail(StatusCode::BAD_REQUEST, "invalid_argument", "action must be start, stop or status".into()),
+    }
+    json_response(
+        StatusCode::OK,
+        &serde_json::json!({"ok": true, "running": crate::tunnel::tunnel_running(), "auto_updates": crate::tunnel::auto_update_count()}),
+    )
+}
+
 /// Connect の単純呼び出し。`application/json` 以外は拒否する
 /// (他サイトのページが勝手に呼び、利用者のIPを書き込ませるのを防ぐ)。
 async fn cloudflare_update(req: Request<Incoming>) -> Response<BoxBody> {
     let fail = |status, code: &str, message: String| json_response(status, &serde_json::json!({"code": code, "message": message}));
-    let is_json = req
-        .headers()
-        .get("content-type")
-        .and_then(|v| v.to_str().ok())
-        .is_some_and(|v| v.split(';').next().unwrap_or("").trim().eq_ignore_ascii_case("application/json"));
-    if req.method() != hyper::Method::POST || !is_json {
+    if !is_json_post(&req) {
         return fail(StatusCode::UNSUPPORTED_MEDIA_TYPE, "invalid_argument", "use POST with application/json".into());
     }
     let body: crate::cloudflare::UpdateRequest = match read_json_body(req).await {
@@ -291,8 +356,14 @@ async fn cloudflare_update(req: Request<Incoming>) -> Response<BoxBody> {
         Ok(c) => c,
         Err(e) => return fail(StatusCode::INTERNAL_SERVER_ERROR, "internal", e.to_string()),
     };
-    match crate::cloudflare::update("https://api.cloudflare.com/client/v4", &client, &body).await {
-        Ok(v) => json_response(StatusCode::OK, &v),
+    match crate::cloudflare::update(crate::cloudflare::API, &client, &body).await {
+        Ok(v) => {
+            if let Some(auto) = body.auto {
+                let name = body.name.trim().to_ascii_lowercase();
+                crate::tunnel::set_auto_update(&name, auto.then_some(body));
+            }
+            json_response(StatusCode::OK, &v)
+        }
         Err(message) => fail(StatusCode::BAD_REQUEST, "failed_precondition", message),
     }
 }
@@ -308,6 +379,7 @@ pub async fn run_local_mode() -> anyhow::Result<()> {
     })?;
 
     let listener = TcpListener::bind(bind_addr).await?;
+    crate::tunnel::start_from_env();
     tracing::info!(
         %bind_addr,
         %backend_addr,
@@ -339,6 +411,21 @@ pub async fn run_local_mode() -> anyhow::Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn admin_pages_are_loopback_only() {
+        let req = |host: &str, extra: bool| {
+            let mut b = Request::builder().header("host", host);
+            if extra {
+                b = b.header("cf-connecting-ip", "203.0.113.9");
+            }
+            b.body(()).unwrap()
+        };
+        assert!(is_loopback_request(&req("127.0.0.1:8090", false)));
+        assert!(is_loopback_request(&req("[::1]:8090", false)));
+        assert!(!is_loopback_request(&req("home.example.com", false)));
+        assert!(!is_loopback_request(&req("localhost", true)));
+    }
 
     #[test]
     fn local_mode_defaults_to_disabled() {

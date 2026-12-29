@@ -105,7 +105,7 @@ fn render_last_update(last_update: Option<&serde_json::Value>) -> String {
     let status_text = if ok { "✅成功 / success" } else { "❌失敗 / failure" };
 
     format!(
-        "最終確認: {} / 反映IP: {} / 状態: {}\nDuckDNS応答: {}",
+        "最終確認: {} / 反映IP: {} / 状態: {}\nDNS応答: {}",
         esc(&checked_at_text),
         esc(ip_text),
         status_text,
@@ -198,9 +198,9 @@ fn on_setup_free_domain() {
     if base_url.trim().is_empty() || admin_token.trim().is_empty() || duckdns_domain.trim().is_empty() || duckdns_token.trim().is_empty() {
         set_text(
             "freedomain-result",
-            "❌ open-web-serverのURL・管理トークン・サブドメイン名・DuckDNSトークンを\
+            "❌ open-web-serverのURL・管理トークン・名前・トークンを\
              すべて入力してください。 / Fill in the open-web-server URL, admin token, \
-             subdomain name, and DuckDNS token.",
+             name, and token.",
         );
         return;
     }
