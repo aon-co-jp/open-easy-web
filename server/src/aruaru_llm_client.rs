@@ -1,7 +1,7 @@
 //! `aruaru-llm`(`POST /aruaru_llm.Llm/Classify`(Connect))への薄いHTTPクライアント。
 //! システムメモリ/ディスク使用状況円グラフの「その他」カテゴリ分類に
 //! 使う(2026-09-07新設)。到達不能・タイムアウト時は`Err`を返すのみで
-//! パニックしない——呼び出し元は分類失敗時「分類不能」として扱う。
+//! パニックしない。呼び先は open-gtr の `gtr api`(旧 aruaru-llm と同じ呼び方)——呼び出し元は分類失敗時「分類不能」として扱う。
 
 use std::time::Duration;
 
@@ -9,7 +9,7 @@ const DEFAULT_BASE_URL: &str = "http://127.0.0.1:4600";
 const REQUEST_TIMEOUT: Duration = Duration::from_secs(15);
 
 fn base_url() -> String {
-    std::env::var("ARUARU_LLM_BASE_URL").unwrap_or_else(|_| DEFAULT_BASE_URL.to_string())
+    std::env::var("GTR_URL").or_else(|_| std::env::var("ARUARU_LLM_BASE_URL")).unwrap_or_else(|_| DEFAULT_BASE_URL.to_string())
 }
 
 #[derive(serde::Serialize)]
